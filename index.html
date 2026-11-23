@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>星と香りの処方箋 - Astro Aroma Prescription</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Shippori Mincho & Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Noto+Sans+JP:wght@300;400;500&family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Astronomy Engine (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        mincho: ['"Shippori Mincho"', 'serif'],
+                        sans: ['"Noto Sans JP"', 'sans-serif'],
+                        cinzel: ['"Cinzel"', 'serif'],
+                    },
+                    colors: {
+                        cream: '#FAF8F5',
+                        gold: '#C5A059',
+                        goldLight: '#E5D3B3',
+                        night: '#1E2233',
+                        nightLight: '#2C324B',
+                        sage: '#8A9A86',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* カスタムアニメーション・装飾 */
+        body {
+            background-color: #FAF8F5;
+            background-image: radial-gradient(#E5D3B3 0.75px, transparent 0.75px), radial-gradient(#E5D3B3 0.75px, #FAF8F5 0.75px);
+            background-size: 30px 30px;
+            background-position: 0 0, 15px 15px;
+        }
+        .card-border {
+            box-shadow: 0 10px 30px -5px rgba(30, 34, 51, 0.08), 0 0 0 1px rgba(197, 160, 89, 0.3);
+        }
+        .inner-frame {
+            border: 1px solid rgba(197, 160, 89, 0.4);
+        }
+        .fade-in {
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* カスタムスクロールバー非表示 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* iOS Safari等でdate入力欄が親枠からはみ出すのを防ぐスタイル */
+        input[type="date"] {
+            -webkit-appearance: none;
+            appearance: none;
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+        }
+        input[type="date"]::-webkit-date-and-time-value {
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="text-night font-sans min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+
+    <!-- メインコンテナ -->
+    <main class="w-full max-w-md mx-auto">
+        
+        <!-- ヘッダー -->
+        <header class="text-center mb-6">
+            <p class="font-cinzel text-xs tracking-[0.25em] text-gold uppercase mb-1">Astro Aroma Prescription</p>
+            <h1 class="font-mincho text-2xl sm:text-3xl font-semibold tracking-wider text-night">星と香りの処方箋</h1>
+            <p class="text-xs text-gray-500 mt-2">あなたの太陽星座から導く、今日のお守りアロマ</p>
+        </header>
+
+        <!-- ステップ1：入力エリア -->
+        <section id="input-section" class="bg-white/95 backdrop-blur-sm rounded-2xl p-6 sm:p-8 card-border transition-all duration-300">
+            <div class="inner-frame rounded-xl p-5 sm:p-6">
+                
+                <!-- タブ切り替え -->
+                <div class="flex rounded-lg bg-cream p-1 mb-6 border border-gold/20">
+                    <button id="tab-date" onclick="switchTab('date')" class="flex-1 py-2 text-xs sm:text-sm font-medium rounded-md bg-white text-night shadow-sm transition-all">
+                        生年月日から調べる
+                    </button>
+                    <button id="tab-sign" onclick="switchTab('sign')" class="flex-1 py-2 text-xs sm:text-sm font-medium rounded-md text-gray-500 hover:text-night transition-all">
+                        12星座から選ぶ
+                    </button>
+                </div>
+
+                <!-- 生年月日入力フォーム -->
+                <div id="form-date" class="space-y-5">
+                    <div>
+                        <label for="birthdate" class="block text-xs font-medium text-gray-600 mb-2 text-center">
+                            あなたの生年月日を入力してください
+                        </label>
+                        <div class="w-full overflow-hidden">
+                            <input type="date" id="birthdate" value="1995-08-15" 
+                                class="w-full max-w-full min-w-0 px-3 py-3 rounded-xl border border-gold/40 bg-cream/50 text-center font-mincho text-base sm:text-lg focus:outline-none focus:ring-2 focus:ring-gold/50 transition-all">
+                        </div>
+                        <p class="text-[11px] text-gray-400 text-center mt-2">
+                            ※出生時間や場所は不要です。天文計算により正確な太陽の位置を算出します。
+                        </p>
+                    </div>
+                    <button onclick="diagnoseByDate()" class="w-full py-3.5 rounded-xl bg-night text-white font-mincho tracking-widest text-sm hover:bg-nightLight active:scale-[0.98] transition-all shadow-md flex items-center justify-center gap-2">
+                        <span>✦</span> 処方箋を受け取る <span>✦</span>
+                    </button>
+                </div>
+
+                <!-- 12星座選択グリッド -->
+                <div id="form-sign" class="hidden">
+                    <p class="text-xs font-medium text-gray-600 mb-3 text-center">あなたの星座をタップしてください</p>
+                    <div id="sign-grid" class="grid grid-cols-3 gap-2">
+                        <!-- JSで12星座ボタンを生成 -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ステップ2：診断結果（処方箋カード） -->
+        <section id="result-section" class="hidden fade-in">
+            
+            <!-- お守り処方箋カード本体 -->
+            <div id="prescription-card" class="bg-white rounded-2xl p-4 sm:p-5 card-border relative overflow-hidden">
+                <!-- 装飾の四隅の星 -->
+                <div class="inner-frame rounded-xl p-5 sm:p-6 relative bg-gradient-to-b from-white via-cream/30 to-cream/80">
+                    
+                    <!-- カード上部：日付とNo -->
+                    <div class="flex justify-between items-center text-[10px] font-cinzel text-gold tracking-widest border-b border-gold/20 pb-3 mb-4">
+                        <span id="card-date">DATE: 2026.11.22</span>
+                        <span>ASTRO AROMA LAB.</span>
+                    </div>
+
+                    <!-- 星座タイトル -->
+                    <div class="text-center mb-5">
+                        <div id="res-symbol" class="text-3xl text-gold mb-1 font-mincho">♌</div>
+                        <p id="res-en-name" class="font-cinzel text-xs tracking-[0.2em] text-gray-400 uppercase">LEO</p>
+                        <h2 id="res-jp-name" class="font-mincho text-xl font-semibold text-night mt-0.5">獅子座のあなたへ</h2>
+                        <p id="res-astro-detail" class="text-[10px] text-gray-400 mt-1"></p>
+                    </div>
+
+                    <!-- メイン精油ボックス -->
+                    <div class="bg-white/90 rounded-xl p-4 border border-gold/30 text-center mb-5 shadow-sm relative">
+                        <span class="inline-block px-3 py-0.5 bg-cream text-gold text-[10px] font-medium rounded-full border border-gold/20 mb-2">
+                            あなたの基本の香り（太陽精油）
+                        </span>
+                        <h3 id="res-aroma" class="font-mincho text-xl sm:text-2xl font-semibold text-night tracking-wide">
+                            オレンジ・スイート
+                        </h3>
+                        <p id="res-aroma-en" class="font-cinzel text-[11px] text-gray-400 mt-0.5">Citrus sinensis</p>
+                        <p id="res-aroma-desc" class="text-xs text-gray-600 mt-2.5 leading-relaxed">
+                            太陽のように明るく温かな柑橘の香り。本来の輝きと自信を引き出し、心を前向きに照らしてくれます。
+                        </p>
+                    </div>
+
+                    <!-- 今日の星からの一言 -->
+                    <div class="mb-5">
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <span class="text-gold text-xs">✦</span>
+                            <h4 class="font-mincho text-xs font-semibold text-night tracking-wider">今日の星からの一言</h4>
+                        </div>
+                        <p id="res-message" class="text-xs sm:text-sm text-gray-700 leading-relaxed bg-cream/70 p-3.5 rounded-lg border-l-2 border-gold font-mincho">
+                            「あなたの笑顔が周りの人を照らす日。遠慮せず、自分が一番ワクワクする選択をしてみて。」
+                        </p>
+                    </div>
+
+                    <!-- 30秒でできる使い方 -->
+                    <div class="mb-2">
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <span class="text-sage text-xs">🌿</span>
+                            <h4 class="font-mincho text-xs font-semibold text-night tracking-wider">30秒でできるお守りアクション</h4>
+                        </div>
+                        <div class="bg-sage/10 rounded-lg p-3.5 border border-sage/20 flex items-start gap-3">
+                            <span class="text-lg mt-0.5">💧</span>
+                            <div>
+                                <p id="res-action-title" class="text-xs font-semibold text-night mb-0.5">ティッシュに1滴垂らして深呼吸</p>
+                                <p id="res-action-desc" class="text-[11px] text-gray-600 leading-relaxed">
+                                    朝出かける前や気分を切り替えたい時に。目を閉じて3回ゆっくり香りを吸い込みましょう。
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- アクションボタン（シェア・やり直し） -->
+            <div class="flex gap-3 mt-4">
+                <button onclick="resetDiagnosis()" class="flex-1 py-3 rounded-xl bg-white border border-gold/40 text-night text-xs font-medium hover:bg-cream transition-all">
+                    ← もう一度占う
+                </button>
+                <button onclick="copyShareText()" class="flex-1 py-3 rounded-xl bg-night text-white text-xs font-medium hover:bg-nightLight transition-all flex items-center justify-center gap-1.5 shadow-sm">
+                    <span>📋</span> 結果をコピーしてシェア
+                </button>
+            </div>
+
+            <!-- 3. 有料版への自然なチラ見せ（フック） -->
+            <div class="mt-6 bg-gradient-to-br from-night to-nightLight text-white rounded-2xl p-5 shadow-lg relative overflow-hidden">
+                <!-- 背景の装飾円 -->
+                <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-gold/10 blur-xl pointer-events-none"></div>
+                
+                <div class="flex items-start gap-3 relative z-10">
+                    <span class="text-xl">🌙</span>
+                    <div>
+                        <p class="text-[11px] text-goldLight font-cinzel tracking-wider mb-1">PREMIUM BLEND EDITION</p>
+                        <p class="text-xs leading-relaxed text-gray-200">
+                            ※これは<strong class="text-white font-medium">太陽星座だけの基本の香り</strong>です。<br>
+                            心の奥を癒やす<span class="text-goldLight underline decoration-gold/50">『月星座の香り』</span>との掛け合わせや、運気を引き上げるあなただけの<span class="text-goldLight underline decoration-gold/50">『オリジナル香水・クラフトレシピ』</span>はプレミアム版で診断できます。
+                        </p>
+                        <button onclick="showPremiumModal()" class="mt-3 inline-flex items-center gap-1.5 text-[11px] bg-gold/20 hover:bg-gold/30 text-goldLight border border-gold/40 px-3.5 py-1.5 rounded-full transition-all">
+                            <span>✨ プレミアム版のブレンドを見る（予告）</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- カスタム通知トースト（alertの代わり） -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-night text-white text-xs px-5 py-3 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50 flex items-center gap-2">
+        <span class="text-gold">✦</span>
+        <span id="toast-msg">メッセージ</span>
+    </div>
+
+    <!-- プレミアム版プレビューモーダル -->
+    <div id="premium-modal" class="fixed inset-0 bg-night/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50 fade-in">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 card-border relative">
+            <button onclick="closePremiumModal()" class="absolute top-4 right-4 text-gray-400 hover:text-night text-lg">✕</button>
+            <div class="text-center mb-4">
+                <span class="text-2xl">✨🌙☀️✨</span>
+                <h3 class="font-mincho text-lg font-semibold text-night mt-2">太陽 × 月のパーソナル調香</h3>
+                <p class="text-[11px] text-gray-500 mt-1">プレミアム版で体験できること</p>
+            </div>
+            <div class="space-y-3 text-xs text-gray-600 bg-cream p-4 rounded-xl border border-gold/20 mb-5">
+                <div class="flex items-start gap-2">
+                    <span class="text-gold font-bold">01.</span>
+                    <p><strong class="text-night">太陽と月のダブル診断：</strong>表の顔（太陽）と素の感情（月）を精密計算し、2つの精油をブレンド。</p>
+                </div>
+                <div class="flex items-start gap-2">
+                    <span class="text-gold font-bold">02.</span>
+                    <p><strong class="text-night">開運シナジー効果：</strong>2つの香りが混ざることで生まれる「恋・仕事・癒やし」の運気アップストーリー。</p>
+                </div>
+                <div class="flex items-start gap-2">
+                    <span class="text-gold font-bold">03.</span>
+                    <p><strong class="text-night">そのまま作れるクラフトレシピ：</strong>ロールオン香水やルームスプレーの具体的な滴数レシピを処方。</p>
+                </div>
+            </div>
+            <button onclick="closePremiumModal()" class="w-full py-2.5 rounded-xl bg-night text-white text-xs font-medium hover:bg-nightLight transition-all">
+                閉じる
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 12星座のマスターデータ（黄経0度＝牡羊座から30度刻み）
+        // それぞれの精油が持つ植物の力・意味を織り込んだ温かいお守りメッセージを収録
+        const ZODIAC_DATA = [
+            {
+                id: 'aries', symbol: '♈', name: '牡羊座', en: 'ARIES', period: '3/21 - 4/19',
+                aroma: 'ローズマリー', aromaEn: 'Rosmarinus officinalis',
+                aromaDesc: '「記憶と覚醒のハーブ」と呼ばれ、頭をクリアにして直感と行動力を呼び覚ます香り。新しい一歩を踏み出す勇気をくれます。',
+                message: '「ローズマリーの清々しい風があなたの迷いを吹き飛ばしてくれます。情熱の種はもうあなたの中にありますよ。最初は小さな一歩でも大丈夫、自分の直感を信じて踏み出してみてね。」',
+                actionTitle: 'マグカップに1滴垂らして蒸気浴',
+                actionDesc: 'お湯を張ったマグカップに1滴落とし、立ち上る湯気と香りを顔に近づけて深呼吸。朝のスイッチが一瞬で入ります。'
+            },
+            {
+                id: 'taurus', symbol: '♉', name: '牡牛座', en: 'TAURUS', period: '4/20 - 5/20',
+                aroma: 'ゼラニウム', aromaEn: 'Pelargonium graveolens',
+                aromaDesc: 'バラに似た甘く優しいフローラルな香り。「心のバランスを整える精油」として、揺れ動く感情や自律神経を穏やかに包み込みます。',
+                message: '「ゼラニウムの優しい甘さが、頑張りすぎた心と体のバランスをそっと整えてくれます。周りと比べて焦らなくて大丈夫。あなたが心地よいと感じるペースを、何より大切にしてあげてね。」',
+                actionTitle: 'ハンカチに1滴垂らしてポーチに忍ばせる',
+                actionDesc: 'お気に入りのハンカチやティッシュに1滴。日中にふと香ることで、心がほっと緩む安心感に包まれます。'
+            },
+            {
+                id: 'gemini', symbol: '♊', name: '双子座', en: 'GEMINI', period: '5/21 - 6/21',
+                aroma: 'ペパーミント', aromaEn: 'Mentha piperita',
+                aromaDesc: '風のように軽やかで清涼感あふれる香り。考えすぎて熱くなった頭をクールダウンし、思考の風通しを良くしてくれます。',
+                message: '「ペパーミントの涼やかなひと吹きが、頭の中のモヤモヤをスッと晴らしてくれます。深刻になりすぎなくて大丈夫。ふとした会話や好奇心の先に、あなたらしい軽やかな答えが待っていますよ。」',
+                actionTitle: 'ティッシュに1滴垂らしてデスクの横に',
+                actionDesc: '作業や考え事の合間にひと嗅ぎ。頭の中の渋滞が流れ、爽やかな風が吹き抜けるようにリフレッシュできます。'
+            },
+            {
+                id: 'cancer', symbol: '♋', name: '蟹座', en: 'CANCER', period: '6/22 - 7/22',
+                aroma: 'カモミール・ローマン', aromaEn: 'Chamaemelum nobile',
+                aromaDesc: '「大地のリンゴ」を意味し、青リンゴのように甘く穏やかな香り。繊細な心を母親のぬくもりのように包み込み、深い安心感を与えます。',
+                message: '「大地のリンゴと呼ばれるカモミールが、いつも誰かのために気を配るあなたの心を優しく抱きしめてくれます。今日は少しだけ弱音や甘えを許して、自分自身を一番に労わってあげてね。」',
+                actionTitle: '枕元のティッシュに1滴垂らしておやすみ',
+                actionDesc: '寝る30分前に枕元のティッシュへ1滴。優しい甘さに包まれながら、心からリラックスして眠りにつけます。'
+            },
+            {
+                id: 'leo', symbol: '♌', name: '獅子座', en: 'LEO', period: '7/23 - 8/22',
+                aroma: 'オレンジ・スイート', aromaEn: 'Citrus sinensis',
+                aromaDesc: '太陽の光をたっぷり浴びて育った果実の香り。「笑顔と希望の精油」として、心の緊張をほぐし、本来の輝きと自信を引き出します。',
+                message: '「太陽の恵みを閉じ込めたオレンジの香りが、あなたの笑顔と本来の輝きをそっと後押ししてくれます。遠慮や謙遜はいりません。あなたが心からワクワクする選択を、堂々と楽しんでね。」',
+                actionTitle: 'ティッシュに1滴垂らして深呼吸',
+                actionDesc: '朝出かける前や気分を上げたい時に。目を閉じて3回ゆっくり香りを吸い込むと、内側から元気が湧いてきます。'
+            },
+            {
+                id: 'virgo', symbol: '♍', name: '乙女座', en: 'VIRGO', period: '8/23 - 9/22',
+                aroma: 'ラベンダー', aromaEn: 'Lavandula angustifolia',
+                aromaDesc: '「癒やしと浄化の万能精油」と呼ばれ、高ぶった神経を静めて乱れた心身の調和を丁寧に整えてくれる清らかな香り。',
+                message: '「ラベンダーの清らかな癒やしが、張り詰めた神経を優しく解きほぐしてくれます。すべてを完璧にこなそうとしなくても、あなたはもう十分素敵です。深呼吸して、肩の荷を少し下ろしてみてね。」',
+                actionTitle: 'お風呂に2滴垂らしてアロマバス',
+                actionDesc: '湯船に2滴落としてよくかき混ぜて入浴。一日の緊張が湯気とともに溶け出し、心と体がリセットされます。'
+            },
+            {
+                id: 'libra', symbol: '♎', name: '天秤座', en: 'LIBRA', period: '9/23 - 10/23',
+                aroma: 'パルマローザ', aromaEn: 'Cymbopogon martinii',
+                aromaDesc: 'ローズの華やかさと草原の爽やかさを併せ持つ香り。心の渇きを潤し、人との調和や洗練された魅力を自然に引き立てます。',
+                message: '「ローズのような気品を持つパルマローザが、あなたの心に優しい潤いを与えてくれます。周りに合わせすぎて疲れた時は、まず自分の心を美しいものや心地よい香りで満たしてあげてね。」',
+                actionTitle: 'お湯を張った洗面器に1滴垂らして手浴',
+                actionDesc: '洗面器のお湯に1滴落とし、手首まで3分ほど温めます。指先から優雅な香りが広がり、気分が華やぎます。'
+            },
+            {
+                id: 'scorpio', symbol: '♏', name: '蠍座', en: 'SCORPIO', period: '10/24 - 11/22',
+                aroma: 'イランイラン', aromaEn: 'Cananga odorata',
+                aromaDesc: '「花の中の花」を意味するエキゾチックで濃厚な香り。心の鎧をそっと脱がせ、奥底にある情熱や深い愛情を解き放ちます。',
+                message: '「『花の中の花』イランイランが、あなたが心の奥に大切にしてきた想いを温かく肯定してくれます。表面的な言葉に惑わされず、あなたの深い直感と『好き』という気持ちを信じて進んでね。」',
+                actionTitle: 'お風呂に1〜2滴垂らしてゆったり入浴',
+                actionDesc: '照明を少し落としたバスルームに1〜2滴。濃厚な香りに包まれ、自分だけの深い癒やしの時間を味わえます。'
+            },
+            {
+                id: 'sagittarius', symbol: '♐', name: '射手座', en: 'SAGITTARIUS', period: '11/23 - 12/21',
+                aroma: 'グレープフルーツ', aromaEn: 'Citrus paradisi',
+                aromaDesc: '「楽園の柑橘」と呼ばれ、弾けるようにフレッシュで開放的な香り。心の重荷や停滞感を吹き飛ばし、未来への軽やかさを与えます。',
+                message: '「楽園の果実グレープフルーツの弾ける香りが、あなたの心の翼を軽やかに広げてくれます。小さな枠にとらわれず、遠くの空を見上げるように自由な心で、新しい冒険を楽しんでね。」',
+                actionTitle: '朝のシャワー室の床に1滴垂らす',
+                actionDesc: 'シャワーの蒸気とともにフレッシュな香りがバスルームいっぱいに広がり、最高の気分で一日をスタートできます。'
+            },
+            {
+                id: 'capricorn', symbol: '♑', name: '山羊座', en: 'CAPRICORN', period: '12/22 - 1/19',
+                aroma: 'シダーウッド', aromaEn: 'Cedrus atlantica',
+                aromaDesc: '「力と安定の聖なる樹木」として古くから愛されるウッディな香り。深い森のように心を落ち着かせ、揺るぎない軸を支えます。',
+                message: '「大樹シダーウッドの静かなぬくもりが、これまで一人で責任を背負って歩んできたあなたをそっと支えてくれます。積み重ねた努力は決して裏切りません。今は深呼吸して、自分の歩みを誇りに思ってね。」',
+                actionTitle: 'ティッシュに1滴垂らして足元に置く',
+                actionDesc: 'まるで静かな森の中にいるような感覚に。地に足がつき、焦りや不安がスッと静まっていきます。'
+            },
+            {
+                id: 'aquarius', symbol: '♒', name: '水瓶座', en: 'AQUARIUS', period: '1/20 - 2/18',
+                aroma: 'ユーカリ', aromaEn: 'Eucalyptus globulus',
+                aromaDesc: '澄み渡る大空のようにクリーンで透明感のある香り。息苦しさや古い固定観念を手放し、自由な発想とひらめきをもたらします。',
+                message: '「ユーカリの澄み切った香りが、あなたの心に自由な大空を取り戻してくれます。『みんなと同じ』じゃなくて大丈夫。あなたならではのユニークな視点こそが、未来を明るく照らす大切な光になりますよ。」',
+                actionTitle: 'ティッシュに1滴垂らして大きく深呼吸',
+                actionDesc: '胸の奥まで澄んだ空気が広がるような感覚を味わって。思考がクリアになり、新しいアイデアが浮かびやすくなります。'
+            },
+            {
+                id: 'pisces', symbol: '♓', name: '魚座', en: 'PISCES', period: '2/19 - 3/20',
+                aroma: 'ベルガモット', aromaEn: 'Citrus bergamia',
+                aromaDesc: '「光の柑橘」とも呼ばれ、優しさと気品を併せ持つ香り。傷つきやすい心をそっと浄化し、暗闇の中に温かな希望の光を灯します。',
+                message: '「光を抱くベルガモットの優しい香りが、周りの感情を受け止めて疲れた心をそっと浄化してくれます。あなたのその深い優しさは素晴らしい才能です。今日は自分自身にも同じだけ優しさを注いでね。」',
+                actionTitle: 'コットンに1滴垂らして胸元で香りを嗅ぐ',
+                actionDesc: '優しさに包まれるような香りが、周囲から受け取った疲れをそっと癒やし、本来の穏やかな笑顔を取り戻してくれます。'
+            }
+        ];
+
+        // 初期化：12星座ボタンの生成と今日の日付セット
+        window.addEventListener('DOMContentLoaded', () => {
+            const grid = document.getElementById('sign-grid');
+            ZODIAC_DATA.forEach((sign, index) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => showResult(index, null);
+                btn.className = 'flex flex-col items-center justify-center p-2.5 rounded-xl border border-gold/25 bg-cream/40 hover:bg-gold/10 hover:border-gold transition-all active:scale-95';
+                btn.innerHTML = `
+                    <span class="text-lg text-gold font-mincho">${sign.symbol}</span>
+                    <span class="text-xs font-medium text-night mt-0.5">${sign.name}</span>
+                    <span class="text-[9px] text-gray-400 mt-0.5">${sign.period}</span>
+                `;
+                grid.appendChild(btn);
+            });
+
+            // カードの日付を今日に設定
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            document.getElementById('card-date').textContent = `DATE: ${yyyy}.${mm}.${dd}`;
+        });
+
+        // タブ切り替え
+        function switchTab(mode) {
+            const tabDate = document.getElementById('tab-date');
+            const tabSign = document.getElementById('tab-sign');
+            const formDate = document.getElementById('form-date');
+            const formSign = document.getElementById('form-sign');
+
+            if (mode === 'date') {
+                tabDate.className = 'flex-1 py-2 text-xs sm:text-sm font-medium rounded-md bg-white text-night shadow-sm transition-all';
+                tabSign.className = 'flex-1 py-2 text-xs sm:text-sm font-medium rounded-md text-gray-500 hover:text-night transition-all';
+                formDate.classList.remove('hidden');
+                formSign.classList.add('hidden');
+            } else {
+                tabSign.className = 'flex-1 py-2 text-xs sm:text-sm font-medium rounded-md bg-white text-night shadow-sm transition-all';
+                tabDate.className = 'flex-1 py-2 text-xs sm:text-sm font-medium rounded-md text-gray-500 hover:text-night transition-all';
+                formSign.classList.remove('hidden');
+                formDate.classList.add('hidden');
+            }
+        }
+
+        // Astronomy Engine を使って生年月日から太陽星座を正確に計算
+        function diagnoseByDate() {
+            const dateInput = document.getElementById('birthdate').value;
+            if (!dateInput) {
+                showToast('生年月日を入力してください');
+                return;
+            }
+
+            try {
+                // 日本時間の正午（UTC 03:00）を基準にして日付ズレを防ぐ
+                const [year, month, day] = dateInput.split('-').map(Number);
+                const targetDate = new Date(Date.UTC(year, month - 1, day, 3, 0, 0));
+
+                // Astronomy Engine で太陽の視黄経（Ecliptic Longitude）を計算
+                // SunPosition は地球から見た太陽の黄道座標（0〜360度）を返す
+                const sunPos = Astronomy.SunPosition(targetDate);
+                const eclipticLon = sunPos.elon; // 0度=春分点(牡羊座0度), 30度=牡牛座0度...
+
+                // 30度ごとに12星座のインデックスを算出（0〜11）
+                const signIndex = Math.floor(eclipticLon / 30) % 12;
+                
+                // 度数表記（例：獅子座 22.4°）を作成
+                const degreeInSign = (eclipticLon % 30).toFixed(1);
+                const detailText = `太陽黄経 ${eclipticLon.toFixed(1)}°（${ZODIAC_DATA[signIndex].name} ${degreeInSign}°）`;
+
+                showResult(signIndex, detailText);
+            } catch (error) {
+                console.error('天文計算エラー:', error);
+                showToast('日付の計算に失敗しました。別の形式でお試しください。');
+            }
+        }
+
+        // 診断結果カードの描画と画面遷移
+        let currentSignData = null;
+
+        function showResult(signIndex, astroDetail) {
+            const data = ZODIAC_DATA[signIndex];
+            currentSignData = data;
+
+            document.getElementById('res-symbol').textContent = data.symbol;
+            document.getElementById('res-en-name').textContent = data.en;
+            document.getElementById('res-jp-name').textContent = `${data.name}のあなたへ`;
+            
+            const detailEl = document.getElementById('res-astro-detail');
+            if (astroDetail) {
+                detailEl.textContent = astroDetail;
+                detailEl.classList.remove('hidden');
+            } else {
+                detailEl.classList.add('hidden');
+            }
+
+            document.getElementById('res-aroma').textContent = data.aroma;
+            document.getElementById('res-aroma-en').textContent = data.aromaEn;
+            document.getElementById('res-aroma-desc').textContent = data.aromaDesc;
+            document.getElementById('res-message').textContent = data.message;
+            document.getElementById('res-action-title').textContent = data.actionTitle;
+            document.getElementById('res-action-desc').textContent = data.actionDesc;
+
+            // 画面切り替え
+            document.getElementById('input-section').classList.add('hidden');
+            const resSection = document.getElementById('result-section');
+            resSection.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // やり直し
+        function resetDiagnosis() {
+            document.getElementById('result-section').classList.add('hidden');
+            document.getElementById('input-section').classList.remove('hidden');
+        }
+
+        // SNSシェア用テキストコピー
+        function copyShareText() {
+            if (!currentSignData) return;
+            const text = `【星と香りの処方箋】\n${currentSignData.symbol} ${currentSignData.name}の私のお守り精油は「${currentSignData.aroma}」でした🌿\n\n今日の星からの一言：\n${currentSignData.message}\n\n#星と香りの処方箋 #アロマ占星術`;
+            
+            // iFrame環境でも確実に動作するコピー処理
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('処方箋テキストをコピーしました！SNSに貼り付けてね');
+            } catch (err) {
+                showToast('コピーに失敗しました');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // トースト通知表示
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('opacity-0');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 3000);
+        }
+
+        // プレミアムモーダル制御
+        function showPremiumModal() {
+            const modal = document.getElementById('premium-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function closePremiumModal() {
+            const modal = document.getElementById('premium-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    </script>
+</body>
+</html>
